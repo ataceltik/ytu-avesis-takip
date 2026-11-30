@@ -7,8 +7,8 @@ Aşağıdaki şablonu kopyalayıp boşlukları doldur ve doğrudan sohbete yapı
 ## Dönem Bilgisi *(ilk kurulumda veya yeni dönemde doldur)*
 - **Dönem Adı:** 5. Dönem
 - **Dönem Başlangıcı (YYYY-AA-GG):** 2026-09-01
-- **Depolama (`gdrive` veya `yerel`):** gdrive
-- **Ana Klasör (Drive linki veya yerel yol):** 
+- **Depolama (`gdrive`, `icloud` veya `yerel`):** gdrive
+- **Ana Klasör (gdrive için Drive linki, icloud için klasör adı örn. YTÜ, yerel için klasör yolu):** 
 
 ## Dersler *(istediğin kadar madde ekleyebilirsin)*
 

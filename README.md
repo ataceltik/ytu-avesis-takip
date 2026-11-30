@@ -77,4 +77,4 @@ Skill kurulduktan sonra **Antigravity**, **Claude Code** veya **Codex** sohbetin
 ## Gereksinimler
 - **Python 3.10+** (harici pip paketi gerektirmez)
 - **PDF dönüştürme (opsiyonel):** Windows'ta Microsoft Office (`pywin32`) veya macOS/Linux/Windows'ta LibreOffice (`soffice`). Yoksa orijinal dosya olduğu gibi yüklenir.
-- **Google Drive:** Antigravity'de `gdrive` eklentisi; Claude Code / Codex'te **Google Drive for Desktop** yerel klasörü (veya Drive MCP).
+- **Depolama:** **Google Drive** (Antigravity `gdrive` eklentisi veya Drive Masaüstü), **iCloud Drive** (macOS'ta dahili, Windows'ta *iCloud for Windows* — otomatik algılanır, 2FA/token gerektirmez) veya herhangi bir yerel klasör.

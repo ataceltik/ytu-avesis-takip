@@ -19,16 +19,26 @@ def main() -> None:
     print("\n=== YTÜ AVESİS Takip — Soru-Cevap Kurulum Sihirbazı ===\n")
     print("Depolama yöntemi:")
     print("  1) Google Drive CLI (Antigravity gdrive eklentisi)")
-    print("  2) Yerel klasör / Google Drive Masaüstü (Claude Code & Codex için önerilir)")
-    choice = ask("Seçiminiz (1/2)", "1")
-    storage_mode = "gdrive" if choice == "1" else "local_folder"
+    print("  2) iCloud Drive (macOS / iCloud for Windows — otomatik algılanır)")
+    print("  3) Yerel klasör / Google Drive Masaüstü (Claude Code & Codex için)")
+    choice = ask("Seçiminiz (1/2/3)", "1")
+    storage_mode = {"1": "gdrive", "2": "icloud", "3": "local_folder"}.get(choice, "gdrive")
 
     drive_root_id = ""
     local_root_dir = ""
+    drive_root_name = "YTÜ"
     if storage_mode == "gdrive":
         raw = ask("Google Drive ana klasör linki veya ID'si")
         m = re.search(r"/folders/([A-Za-z0-9_-]+)", raw)
         drive_root_id = m.group(1) if m else raw
+    elif storage_mode == "icloud":
+        detected = core.detect_icloud_root()
+        drive_root_name = ask("iCloud Drive içindeki ana klasör adı", "YTÜ")
+        if detected:
+            print(f"  -> iCloud Drive bulundu: {detected / drive_root_name}")
+            local_root_dir = str(detected / drive_root_name)
+        else:
+            local_root_dir = ask("iCloud Drive klasörü otomatik bulunamadı; tam klasör yolunu girin")
     else:
         local_root_dir = ask("Derslerin kaydedileceği yerel klasör yolu (örn. C:\\Users\\...\\Google Drive\\YTÜ)")
 
@@ -42,7 +52,7 @@ def main() -> None:
     a.storage_mode = storage_mode
     a.local_root_dir = local_root_dir
     a.drive_root_id = drive_root_id
-    a.drive_root_name = "YTÜ"
+    a.drive_root_name = drive_root_name
     a.semester = semester
     a.start_date = start_date
     core.cmd_init(a)

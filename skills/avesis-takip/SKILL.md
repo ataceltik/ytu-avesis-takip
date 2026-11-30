@@ -31,8 +31,8 @@ Eğer `"initialized": false` ise veya kullanıcı *"ders şablonu ver"* / *"aves
 ## Dönem Bilgisi (ilk kurulumda / yeni dönemde)
 - Dönem Adı: 
 - Dönem Başlangıcı (YYYY-AA-GG): 
-- Depolama (gdrive / yerel): 
-- Ana Klasör (Drive linki veya yerel yol): 
+- Depolama (gdrive / icloud / yerel): 
+- Ana Klasör (gdrive için link, icloud için klasör adı örn. YTÜ, yerel için yol): 
 
 ## Dersler
 1. Ders Kodu: 
@@ -44,7 +44,7 @@ Eğer `"initialized": false` ise veya kullanıcı *"ders şablonu ver"* / *"aves
 
 Kullanıcı şablonu doldurup gönderdikten sonra:
 ```bash
-python scripts/avesis_sync.py init --storage-mode <gdrive|local_folder> --drive-root-id "<ID>" --local-root-dir "<YOL>" --semester "<Dönem>" --start-date "<YYYY-MM-DD>"
+python scripts/avesis_sync.py init --storage-mode <gdrive|icloud|local_folder> --drive-root-id "<ID>" --drive-root-name "<KLASOR_ADI>" --local-root-dir "<YOL>" --semester "<Dönem>" --start-date "<YYYY-MM-DD>"
 python scripts/avesis_sync.py add-course --semester "<Dönem>" --set-active --code "<KOD>" --name "<AD>" --professor "<HOCA>" --url "<URL>" --password "<SIFRE>" --keywords "<KOD>,<AD>"
 ```
 *(İsteğe bağlı olarak kullanıcı terminalde `python scripts/setup.py` çalıştırarak da kurulum yapabilir.)*
@@ -60,7 +60,7 @@ python scripts/avesis_sync.py add-course --semester "<Dönem>" --set-active --co
    - `staged_files` boşsa doğrudan kısa rapor verip bitir.
 
 2. **Dosyaları hedefe işle:**
-   - **`local_folder` modundaysa** tek komut yeterlidir (tembel klasör ayrımı + tekrar koruma + temizlik dahil):
+   - **`icloud` veya `local_folder` modundaysa** tek komut yeterlidir (tembel klasör ayrımı + tekrar koruma + temizlik dahil; iCloud Drive macOS/Windows üzerinde otomatik buluta eşitler):
      ```bash
      python scripts/avesis_sync.py apply-local
      ```

@@ -327,21 +327,47 @@ def convert_office_to_pdf(src_path: Path) -> tuple[Path, bool, str | None]:
     return src_path, False, "no_pdf_converter_installed"
 
 
+def detect_icloud_root() -> Path | None:
+    """macOS ve Windows (iCloud for Windows) için yerel iCloud Drive kök klasörünü bulur."""
+    candidates = [
+        Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs",  # macOS
+        Path.home() / "iCloudDrive",                                           # Windows (iCloud for Windows)
+        Path.home() / "iCloud Drive",                                          # Alternatif adlandırma
+    ]
+    for p in candidates:
+        if p.exists() and p.is_dir():
+            return p
+    return None
+
+
 def cmd_status(args) -> None:
     cfg = load_json(CONFIG_PATH, None)
+    icloud = detect_icloud_root()
     print(json.dumps({
         "initialized": cfg is not None,
         "data_dir": str(DATA_DIR),
         "config_path": str(CONFIG_PATH),
         "storage_mode": cfg.get("storage_mode") if cfg else None,
         "active_semester": cfg.get("active_semester") if cfg else None,
+        "icloud_detected": str(icloud) if icloud else None,
     }, ensure_ascii=False, indent=2))
 
 
 def cmd_init(args) -> None:
     cfg = load_json(CONFIG_PATH, {})
     cfg["storage_mode"] = args.storage_mode
-    cfg["local_root_dir"] = args.local_root_dir or cfg.get("local_root_dir", "")
+    local_root = args.local_root_dir or cfg.get("local_root_dir", "")
+    if args.storage_mode == "icloud" and not local_root:
+        detected = detect_icloud_root()
+        if not detected:
+            print(json.dumps({
+                "error": "icloud_not_found",
+                "message": "iCloud Drive klasörü otomatik bulunamadı (macOS: ~/Library/Mobile Documents/com~apple~CloudDocs, Windows: ~/iCloudDrive). iCloud kuruluysa --local-root-dir ile yolu verebilirsin.",
+            }, ensure_ascii=False))
+            sys.exit(1)
+        root_name = args.drive_root_name or "YTÜ"
+        local_root = str(detected / root_name)
+    cfg["local_root_dir"] = local_root
     cfg["drive_root_id"] = args.drive_root_id or cfg.get("drive_root_id", "")
     cfg["drive_root_name"] = args.drive_root_name or cfg.get("drive_root_name", "YTÜ")
     cfg.setdefault("subfolder_names", {"ders_notu": "Ders Notları", "proje": "Projeler"})
@@ -354,7 +380,13 @@ def cmd_init(args) -> None:
     save_json(CONFIG_PATH, cfg)
     if not SECRETS_PATH.exists():
         save_json(SECRETS_PATH, {})
-    print(json.dumps({"ok": True, "data_dir": str(DATA_DIR), "semester": sem_name}, ensure_ascii=False))
+    print(json.dumps({
+        "ok": True,
+        "data_dir": str(DATA_DIR),
+        "storage_mode": args.storage_mode,
+        "local_root_dir": local_root,
+        "semester": sem_name,
+    }, ensure_ascii=False))
 
 
 def cmd_sync(args) -> None:
@@ -711,7 +743,7 @@ def main() -> None:
     sub.add_parser("status").set_defaults(func=cmd_status)
 
     p_init = sub.add_parser("init")
-    p_init.add_argument("--storage-mode", choices=["gdrive", "local_folder"], required=True)
+    p_init.add_argument("--storage-mode", choices=["gdrive", "icloud", "local_folder"], required=True)
     p_init.add_argument("--local-root-dir", default="")
     p_init.add_argument("--drive-root-id", default="")
     p_init.add_argument("--drive-root-name", default="YTÜ")
