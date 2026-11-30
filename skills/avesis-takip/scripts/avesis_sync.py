@@ -48,6 +48,8 @@ TR_MONTHS = {
     "mayıs": 5, "mayis": 5, "haziran": 6, "temmuz": 7, "ağustos": 8,
     "agustos": 8, "eylül": 9, "eylul": 9, "ekim": 10, "kasım": 11,
     "kasim": 11, "aralık": 12, "aralik": 12,
+    "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
+    "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12,
 }
 
 
@@ -111,7 +113,9 @@ def parse_dokumanlar(page_html: str, base_url: str) -> list[dict]:
         title = strip_tags(title_m.group(1)) if title_m else ""
         badge = strip_tags(badge_m.group(1)) if badge_m else ""
         pub_date = date_m[0] if date_m else ""
-        body_text = strip_tags(body)
+        body_no_files = re.sub(r'<div class="pad-1">.*?</div>', "", body, flags=re.S | re.I)
+        description = strip_tags(body_no_files)[:4000]
+        body_text = strip_tags(body)[:1200]
 
         files = []
         for a_match in re.finditer(
@@ -139,7 +143,8 @@ def parse_dokumanlar(page_html: str, base_url: str) -> list[dict]:
             "title": title,
             "badge": badge,
             "date": pub_date,
-            "body_text": body_text[:600],
+            "description": description,
+            "body_text": body_text,
             "files": files,
         })
     return items
@@ -172,8 +177,33 @@ def classify_item(item: dict, filename: str, course_name: str = "") -> str:
     return "ders_notu"
 
 
+def make_project_folder_name(title: str, course_code: str, course_name: str) -> str:
+    """Proje/ödev başlığından temiz bir alt klasör adı üretir (ders kodu/adı önekini temizler)."""
+    cleaned = title.strip()
+    for pat in (
+        re.escape(course_code),
+        re.escape(course_code[:3] + " " + course_code[3:]) if len(course_code) > 3 else "",
+        re.escape(course_name),
+        r"\bIIE\b",
+    ):
+        if pat:
+            cleaned = re.sub(pat, "", cleaned, flags=re.I)
+    cleaned = re.sub(r"^[\s\-–—:|/]+|[\s\-–—:|/]+$", "", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return sanitize_filename(cleaned or title or "Proje")[:80]
+
+
+def has_meaningful_description(item: dict) -> bool:
+    desc = (item.get("description") or "").strip()
+    if len(desc) < 15:
+        return False
+    title_norm = re.sub(r"\W+", "", (item.get("title") or "").lower())
+    desc_norm = re.sub(r"\W+", "", desc.lower())
+    return desc_norm != title_norm
+
+
 def extract_deadline(item: dict) -> str | None:
-    text = f"{item.get('title', '')} {item.get('body_text', '')}"
+    text = f"{item.get('title', '')} {item.get('description', '')} {item.get('body_text', '')}"
     lower = text.lower()
     if not any(k in lower for k in ("teslim", "deadline", "son tarih", "due", "submit", "bitiş", "bitis")):
         return None
@@ -187,6 +217,14 @@ def extract_deadline(item: dict) -> str | None:
         d = int(m2.group(1))
         mo = TR_MONTHS.get(m2.group(2).lower())
         y = int(m2.group(3))
+        if mo and 1 <= d <= 31:
+            return f"{y:04d}-{mo:02d}-{d:02d}"
+    # English format: December 4, 2026
+    m3 = re.search(r"([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d{2})", text)
+    if m3:
+        mo = TR_MONTHS.get(m3.group(1).lower())
+        d = int(m3.group(2))
+        y = int(m3.group(3))
         if mo and 1 <= d <= 31:
             return f"{y:04d}-{mo:02d}-{d:02d}"
     return None
@@ -479,6 +517,7 @@ def cmd_sync(args) -> None:
                     continue
 
             course_summary["current_term_items"] += len(item["files"])
+            desc_staged_for_item = False
             for f in item["files"]:
                 state_id = f"{code}:{f['key']}"
                 if state_id in processed:
@@ -492,6 +531,7 @@ def cmd_sync(args) -> None:
 
                 category = classify_item(item, f["filename"], course["name"])
                 deadline = extract_deadline(item) if category == "proje" else None
+                project_folder = make_project_folder_name(item["title"], code, course["name"]) if category == "proje" else None
                 is_split = bool(course.get("split_mode", False))
                 needs_split = (category == "proje") and (not is_split)
                 target_folder_id = (
@@ -512,6 +552,7 @@ def cmd_sync(args) -> None:
                     report["staged_files"].append({
                         "state_id": state_id, "course": code, "course_name": course["name"],
                         "title": item["title"], "date": item["date"], "category": category,
+                        "project_folder": project_folder,
                         "deadline": deadline, "filename": f["filename"],
                         "course_folder_id": course.get("drive_folder_id", ""),
                         "needs_split": needs_split, "target_folder_id": target_folder_id, "local_path": None,
@@ -542,6 +583,7 @@ def cmd_sync(args) -> None:
                     if conv_err:
                         report["errors"].append({"course": code, "file": rf.name, "error": f"pdf_convert:{conv_err}"})
                     sub_cat = classify_item(item, final_path.name, course["name"])
+                    sub_proj_folder = make_project_folder_name(item["title"], code, course["name"]) if sub_cat == "proje" else None
                     sub_needs_split = (sub_cat == "proje") and (not is_split)
                     sub_folder_id = (
                         (course.get("projeler_folder_id") if sub_cat == "proje" else course.get("ders_notlari_folder_id"))
@@ -551,12 +593,33 @@ def cmd_sync(args) -> None:
                     report["staged_files"].append({
                         "state_id": state_id, "course": code, "course_name": course["name"],
                         "title": item["title"], "date": item["date"], "category": sub_cat,
+                        "project_folder": sub_proj_folder,
                         "deadline": deadline, "filename": final_path.name,
                         "converted_from": rf.name if converted else None,
                         "course_folder_id": course.get("drive_folder_id", ""),
                         "needs_split": sub_needs_split, "target_folder_id": sub_folder_id,
                         "local_path": str(final_path),
                     })
+                    if sub_cat == "proje" and not desc_staged_for_item and has_meaningful_description(item):
+                        desc_path = dl_dir / "Açıklama.txt"
+                        lines = [item["title"]]
+                        if item.get("date"):
+                            lines.append(f"Tarih: {item['date']}")
+                        if deadline:
+                            lines.append(f"Teslim Tarihi: {deadline}")
+                        lines.extend(["", item["description"]])
+                        desc_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                        report["staged_files"].append({
+                            "state_id": state_id, "course": code, "course_name": course["name"],
+                            "title": item["title"], "date": item["date"], "category": "proje",
+                            "project_folder": sub_proj_folder,
+                            "deadline": deadline, "filename": "Açıklama.txt",
+                            "converted_from": None,
+                            "course_folder_id": course.get("drive_folder_id", ""),
+                            "needs_split": sub_needs_split, "target_folder_id": sub_folder_id,
+                            "local_path": str(desc_path),
+                        })
+                        desc_staged_for_item = True
 
         if course_summary["current_term_items"] == 0 and course_summary["skipped_old_term"] > 0:
             course_summary["notice"] = "Bu döneme ait doküman yok (yalnızca eski dönem kayıtları var, indirilmedi)."
@@ -611,7 +674,11 @@ def cmd_apply_local(args) -> None:
             c["split_mode"] = True
 
         if c.get("split_mode", False):
-            dest_dir = c_dir / (sub_names["proje"] if item["category"] == "proje" else sub_names["ders_notu"])
+            if item["category"] == "proje":
+                proj_sub = item.get("project_folder") or ""
+                dest_dir = (c_dir / sub_names["proje"] / proj_sub) if proj_sub else (c_dir / sub_names["proje"])
+            else:
+                dest_dir = c_dir / sub_names["ders_notu"]
             dest_dir.mkdir(parents=True, exist_ok=True)
         else:
             dest_dir = c_dir

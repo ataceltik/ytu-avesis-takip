@@ -66,7 +66,8 @@ python scripts/avesis_sync.py add-course --semester "<Dönem>" --set-active --co
      python scripts/avesis_sync.py apply-local
      ```
    - **`gdrive` modundaysa:**
-     - **Tembel (lazy) klasör ayrımı:** Proje gelene kadar (`split_mode: false`) alt klasör açma; ders notlarını doğrudan `KOD - Ders Adı` klasörüne yükle. İlk proje geldiğinde (`needs_split: true`) `Ders Notları` ve `Projeler` alt klasörlerini aç, mevcut notları `Ders Notları`'na taşı (`gdrive mutate mv`), ID'leri `set-folders` ile kaydet ve projeyi `Projeler`'e yükle.
+     - **Tembel (lazy) klasör ayrımı:** Proje gelene kadar (`split_mode: false`) alt klasör açma; ders notlarını doğrudan `KOD - Ders Adı` klasörüne yükle. İlk proje geldiğinde (`needs_split: true`) `Ders Notları` ve `Projeler` alt klasörlerini aç, mevcut notları `Ders Notları`'na taşı (`gdrive mutate mv`), ID'leri `set-folders` ile kaydet.
+     - **Her proje kendi alt klasöründe + açıklama metni:** `category == "proje"` dosyalarını `Projeler/<project_folder>/` alt klasörüne yükle (yoksa `Projeler` altında `<project_folder>` klasörünü aç). AVESİS duyurusunda açıklama yazısı varsa scriptin oluşturduğu `Açıklama.txt` dosyasını da aynı proje klasörüne yükle.
      - **Tekrar koruma:** Yüklemeden önce `gdrive readonly ls <folder_id> --max 200` ile kontrol et; aynı ad varsa atla.
      - Antigravity'de toplu yükleme için komut satırını `gdrive --version; ...` ile başlat.
      - Bitince kayıt ve temizlik:
