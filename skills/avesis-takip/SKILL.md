@@ -7,7 +7,8 @@ description: >-
   yerel klasöre işler, proje gelene kadar ders klasörünü düz tutar ve teslim tarihi belli
   ödevleri takvime ekler. Claude Code, Codex ve Antigravity uyumludur.
   Tetik: "avesis kur", "avesis kontrol et", "avesis tara", "yeni ders notu var mı",
-  "avesis ders ekle", "avesis yeni dönem", "avesis arşivle".
+  "avesis ders ekle", "avesis yeni dönem", "avesis arşivle", "avesis skill güncelle",
+  "avesis güncelle".
   Kullanıcı tetiklemeden kendiliğinden çalıştırma.
 ---
 
@@ -85,3 +86,7 @@ python scripts/avesis_sync.py add-course --semester "<Dönem>" --set-active --co
 - **Yeni ders / yeni dönem ekle:** `add-course --semester "6. Dönem" --start-date "2027-02-01" --set-active ...`
 - **Eski dönemi arşive al:** `archive-course --semester "5. Dönem" --all`
 - **Ders listesini gör:** `list`
+- **Skill'i GitHub'dan otomatik güncelle** (`"avesis skill güncelle"` / `"avesis güncelle"` — şifreler ve ders listesi korunur):
+  ```bash
+  python scripts/avesis_sync.py self-update
+  ```

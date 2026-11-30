@@ -70,6 +70,7 @@ Skill kurulduktan sonra **Antigravity**, **Claude Code** veya **Codex** sohbetin
 ## Günlük Kullanım
 
 - `"avesis kontrol et"` — Aktif dönemdeki yeni ders notlarını ve ödevleri tarayıp yükler.
+- `"avesis skill güncelle"` — GitHub'daki en son sürümü indirip kurulu tüm ajanlardaki (Antigravity / Claude Code / Codex) skill dosyalarını otomatik günceller (`~/.avesis-takip/` içindeki dersler ve şifreler korunur).
 - `"avesis yeni ders ekle"` — Yeni bir ders/hoca/şifre ekler.
 - `"avesis yeni dönem başlat"` — Eski dönemi arşive alıp yeni dönemi başlatır.
 - *(İsteğe bağlı — Antigravity)* `/schedule her pazar 12:00'de avesis-takip skill'ini çalıştır`

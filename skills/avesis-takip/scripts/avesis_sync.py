@@ -744,6 +744,80 @@ def cmd_list(args) -> None:
     }, ensure_ascii=False, indent=2))
 
 
+REPO_SLUG = "ataceltik/ytu-avesis-takip"
+REPO_ZIP_URL = f"https://github.com/{REPO_SLUG}/archive/refs/heads/main.zip"
+REPO_COMMIT_API = f"https://api.github.com/repos/{REPO_SLUG}/commits/main"
+
+
+def cmd_self_update(args) -> None:
+    """GitHub reposundan (main) en son skill dosyalarını indirip kurulu klasörleri günceller.
+    ~/.avesis-takip/ içindeki dersler, şifreler ve durum.json dosyalarına DOKUNMAZ."""
+    import tempfile
+
+    opener = make_opener()
+    latest_sha = ""
+    latest_msg = ""
+    try:
+        meta = json.loads(opener.open(REPO_COMMIT_API, timeout=15).read().decode("utf-8", "replace"))
+        latest_sha = (meta.get("sha") or "")[:7]
+        latest_msg = (meta.get("commit", {}).get("message") or "").splitlines()[0]
+    except Exception:
+        pass
+
+    tmp_dir = Path(tempfile.mkdtemp(prefix="avesis_update_"))
+    try:
+        zip_path = tmp_dir / "main.zip"
+        zip_path.write_bytes(opener.open(REPO_ZIP_URL, timeout=30).read())
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            zf.extractall(tmp_dir / "src")
+
+        extracted_roots = [p for p in (tmp_dir / "src").iterdir() if p.is_dir()]
+        if not extracted_roots:
+            print(json.dumps({"ok": False, "error": "empty_archive"}, ensure_ascii=False))
+            sys.exit(1)
+        new_skill_dir = extracted_roots[0] / "skills" / "avesis-takip"
+        if not new_skill_dir.exists():
+            print(json.dumps({"ok": False, "error": "skill_dir_missing_in_archive"}, ensure_ascii=False))
+            sys.exit(1)
+
+        # Update current skill dir + any other already-installed agent skill dirs
+        current_skill_dir = Path(__file__).resolve().parent.parent
+        candidates = [
+            current_skill_dir,
+            Path.home() / ".gemini" / "config" / "skills" / "avesis-takip",
+            Path.home() / ".claude" / "skills" / "avesis-takip",
+            Path.home() / ".codex" / "skills" / "avesis-takip",
+        ]
+        updated_dirs = []
+        seen_resolved: set[Path] = set()
+        for target in candidates:
+            if not target.exists():
+                continue
+            res_t = target.resolve()
+            if res_t in seen_resolved:
+                continue
+            seen_resolved.add(res_t)
+            for src_file in new_skill_dir.rglob("*"):
+                if src_file.is_dir() or "__pycache__" in src_file.parts:
+                    continue
+                rel = src_file.relative_to(new_skill_dir)
+                dest_file = res_t / rel
+                dest_file.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_file, dest_file)
+            updated_dirs.append(str(res_t))
+
+        print(json.dumps({
+            "ok": True,
+            "repo": f"https://github.com/{REPO_SLUG}",
+            "commit": latest_sha or "main",
+            "message": latest_msg,
+            "updated_dirs": updated_dirs,
+            "user_data_preserved": str(DATA_DIR),
+        }, ensure_ascii=False, indent=2))
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="YTÜ AVESİS Takip CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -798,6 +872,7 @@ def main() -> None:
     p_arc.set_defaults(func=cmd_archive_course)
 
     sub.add_parser("list").set_defaults(func=cmd_list)
+    sub.add_parser("self-update").set_defaults(func=cmd_self_update)
 
     args = parser.parse_args()
     args.func(args)
