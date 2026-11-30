@@ -25,15 +25,24 @@ Minimum token harcayacak şekilde tasarlanmıştır: HTML çekme, şifre doğrul
 python scripts/avesis_sync.py status
 ```
 
-Eğer `"initialized": false` ise kullanıcıyla kısa bir **soru-cevap** yap:
-1. **Depolama yöntemi:**
-   - **Google Drive CLI (`gdrive`)** — Antigravity'de Google Drive eklentisi bağlıysa bunu seç.
-   - **Yerel klasör (`local_folder`)** — Claude Code / Codex kullanıcıları veya Google Drive Masaüstü klasörüne doğrudan senkronize etmek isteyenler için.
-2. **Hedef konum:** `gdrive` ise ana Drive klasör linki/ID'si; `local_folder` ise yerel klasör yolu.
-3. **Aktif dönem ve başlangıç tarihi:** Örn. `5. Dönem` ve `2026-09-01` (bu tarihten önceki eski yıl/dönem dosyaları indirilmez).
-4. **Dersler ve hocalar:** Her ders için ders kodu, ders adı, hoca adı, AVESİS URL'si ve varsa doküman şifresi.
+Eğer `"initialized": false` ise veya kullanıcı *"ders şablonu ver"* / *"avesis ders ekle"* dediğinde bilgileri henüz yazmadıysa kullanıcıya doldurup yapıştırabileceği şu hazır şablonu ver:
 
-Cevapları aldıktan sonra:
+```markdown
+## Dönem Bilgisi (ilk kurulumda / yeni dönemde)
+- Dönem Adı: 
+- Dönem Başlangıcı (YYYY-AA-GG): 
+- Depolama (gdrive / yerel): 
+- Ana Klasör (Drive linki veya yerel yol): 
+
+## Dersler
+1. Ders Kodu: 
+   Ders Adı: 
+   Hoca: 
+   AVESİS Linki: 
+   Şifre: (şifresizse boş bırak)
+```
+
+Kullanıcı şablonu doldurup gönderdikten sonra:
 ```bash
 python scripts/avesis_sync.py init --storage-mode <gdrive|local_folder> --drive-root-id "<ID>" --local-root-dir "<YOL>" --semester "<Dönem>" --start-date "<YYYY-MM-DD>"
 python scripts/avesis_sync.py add-course --semester "<Dönem>" --set-active --code "<KOD>" --name "<AD>" --professor "<HOCA>" --url "<URL>" --password "<SIFRE>" --keywords "<KOD>,<AD>"

@@ -38,19 +38,32 @@ chmod +x install.sh
 # veya: ./install.sh antigravity | claude | codex
 ```
 
-### 2. Soru-Cevap ile Kurulumu Tamamla
+### 2. Şablonu Doldurarak Kurulumu Tamamla
 
-Skill kurulduktan sonra **Antigravity**, **Claude Code** veya **Codex** sohbetinde sadece şunu yaz:
+Skill kurulduktan sonra **Antigravity**, **Claude Code** veya **Codex** sohbetinde **`avesis kur`** yaz ya da aşağıdaki hazır şablonu ([DERS_SABLONU.md](./DERS_SABLONU.md)) kopyalayıp doldurarak doğrudan sohbete yapıştır:
 
-> **`avesis kur`**
+```markdown
+## Dönem Bilgisi
+- Dönem Adı: 5. Dönem
+- Dönem Başlangıcı: 2026-09-01
+- Depolama (gdrive / yerel): gdrive
+- Ana Klasör (Drive linki veya yerel yol): https://drive.google.com/drive/folders/...
 
-Ajan sana sırayla:
-1. Dosyaları **Google Drive eklentisi (`gdrive`)** ile mi yoksa **yerel klasör / Google Drive Masaüstü** ile mi saklamak istediğini,
-2. Ana klasör linkini veya yolunu,
-3. Aktif dönem adını ve başlangıç tarihini (örn. `5. Dönem`, `2026-09-01`),
-4. Ders adı/kodu, hocanın AVESİS linki ve varsa doküman şifrelerini
+## Dersler
+1. Ders Kodu: END3770
+   Ders Adı: Stokastik Proses
+   Hoca: Bora Çekyay
+   AVESİS Linki: https://avesis.yildiz.edu.tr/bora.cekyay
+   Şifre: (şifresizse boş bırak)
 
-sorup her şeyi otomatik kurar. *(İstersen terminalden `python skills/avesis-takip/scripts/setup.py` ile de kurabilirsin.)*
+2. Ders Kodu: 
+   Ders Adı: 
+   Hoca: 
+   AVESİS Linki: 
+   Şifre: 
+```
+
+*(İstersen terminalden `python skills/avesis-takip/scripts/setup.py` ile de kurabilirsin.)*
 
 ---
 
