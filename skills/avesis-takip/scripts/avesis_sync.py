@@ -767,7 +767,15 @@ def cmd_self_update(args) -> None:
     tmp_dir = Path(tempfile.mkdtemp(prefix="avesis_update_"))
     try:
         zip_path = tmp_dir / "main.zip"
-        zip_path.write_bytes(opener.open(REPO_ZIP_URL, timeout=30).read())
+        try:
+            zip_path.write_bytes(opener.open(REPO_ZIP_URL, timeout=30).read())
+        except Exception:
+            curl = shutil.which("curl") or shutil.which("curl.exe")
+            if not curl:
+                raise
+            res = subprocess.run([curl, "-fsSL", "-o", str(zip_path), REPO_ZIP_URL], capture_output=True, text=True, timeout=60)
+            if res.returncode != 0:
+                raise RuntimeError(f"curl download failed: {res.stderr.strip()}")
         with zipfile.ZipFile(zip_path, "r") as zf:
             zf.extractall(tmp_dir / "src")
 
