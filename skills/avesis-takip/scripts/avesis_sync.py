@@ -63,10 +63,18 @@ def save_json(path: Path, data) -> None:
 
 
 def normalize_avesis_url(url: str) -> str:
-    url = url.strip().rstrip("/")
-    if not url.endswith("/dokumanlar"):
-        url = url + "/dokumanlar"
-    return url
+    url = url.strip()
+    parsed = urllib.parse.urlparse(url)
+    path = parsed.path.rstrip("/")
+    # Strip trailing tab segments (/documents, /dokumanlar, /yayinlar, etc. — even if repeated)
+    tab_re = re.compile(
+        r"/(dokumanlar|documents|duyurular|announcements|yayinlar|publications|egitim|education|dersler|courses|projeler|projects|iletisim|contact)$",
+        re.I,
+    )
+    while tab_re.search(path):
+        path = tab_re.sub("", path).rstrip("/")
+    normalized_path = f"{path}/dokumanlar"
+    return urllib.parse.urlunparse((parsed.scheme, parsed.netloc, normalized_path, "", "", ""))
 
 
 def make_opener() -> urllib.request.OpenerDirector:
