@@ -1,0 +1,31 @@
+{
+  "storage_mode": "gdrive",
+  "local_root_dir": "",
+  "drive_root_id": "GOOGLE_DRIVE_ANA_KLASOR_ID",
+  "drive_root_name": "YTÜ",
+  "subfolder_names": {
+    "ders_notu": "Ders Notları",
+    "proje": "Projeler"
+  },
+  "active_semester": "5. Dönem",
+  "semesters": {
+    "5. Dönem": {
+      "start_date": "2026-09-01",
+      "drive_folder_id": "",
+      "courses": [
+        {
+          "code": "END1001",
+          "name": "Örnek Ders",
+          "professor": "Prof. Dr. Örnek Hoca",
+          "avesis_url": "https://avesis.yildiz.edu.tr/ornekhoca/dokumanlar",
+          "keywords": ["END1001", "END 1001", "Örnek Ders"],
+          "aktif": true,
+          "split_mode": false,
+          "drive_folder_id": "",
+          "ders_notlari_folder_id": "",
+          "projeler_folder_id": ""
+        }
+      ]
+    }
+  }
+}

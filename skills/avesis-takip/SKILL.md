@@ -1,0 +1,78 @@
+---
+name: avesis-takip
+description: >-
+  YTÜ (ve diğer AVESİS kullanan üniversiteler) akademisyen doküman sayfalarını tarar;
+  yalnız aktif dönemin yeni ders notlarını ve proje/ödevlerini indirir (.zip/.rar açar,
+  Office dosyalarını yerel olarak PDF'ye çevirir), tekrar yüklemeden Google Drive'a veya
+  yerel klasöre işler, proje gelene kadar ders klasörünü düz tutar ve teslim tarihi belli
+  ödevleri takvime ekler. Claude Code, Codex ve Antigravity uyumludur.
+  Tetik: "avesis kur", "avesis kontrol et", "avesis tara", "yeni ders notu var mı",
+  "avesis ders ekle", "avesis yeni dönem", "avesis arşivle".
+  Kullanıcı tetiklemeden kendiliğinden çalıştırma.
+---
+
+# YTÜ AVESİS Takip Skill'i
+
+Minimum token harcayacak şekilde tasarlanmıştır: HTML çekme, şifre doğrulama, dönem tarih filtresi, `.zip`/`.rar` açma ve Office → `.pdf` dönüştürme işlerinin tamamını yerel Python scripti yapar.
+
+- **Script yolu:** Bu skill klasöründeki `scripts/avesis_sync.py`
+- **Kullanıcı verileri ve şifreler:** `~/.avesis-takip/` (varsayılan, repo/proje dışındadır; `AVESIS_DATA_DIR` ile değiştirilebilir). Şifreleri asla git deposuna veya sohbet özetine yazma.
+
+## 0. İlk Kurulum (Soru-Cevap Akışı)
+
+Önce kurulum durumunu kontrol et:
+```bash
+python scripts/avesis_sync.py status
+```
+
+Eğer `"initialized": false` ise kullanıcıyla kısa bir **soru-cevap** yap:
+1. **Depolama yöntemi:**
+   - **Google Drive CLI (`gdrive`)** — Antigravity'de Google Drive eklentisi bağlıysa bunu seç.
+   - **Yerel klasör (`local_folder`)** — Claude Code / Codex kullanıcıları veya Google Drive Masaüstü klasörüne doğrudan senkronize etmek isteyenler için.
+2. **Hedef konum:** `gdrive` ise ana Drive klasör linki/ID'si; `local_folder` ise yerel klasör yolu.
+3. **Aktif dönem ve başlangıç tarihi:** Örn. `5. Dönem` ve `2026-09-01` (bu tarihten önceki eski yıl/dönem dosyaları indirilmez).
+4. **Dersler ve hocalar:** Her ders için ders kodu, ders adı, hoca adı, AVESİS URL'si ve varsa doküman şifresi.
+
+Cevapları aldıktan sonra:
+```bash
+python scripts/avesis_sync.py init --storage-mode <gdrive|local_folder> --drive-root-id "<ID>" --local-root-dir "<YOL>" --semester "<Dönem>" --start-date "<YYYY-MM-DD>"
+python scripts/avesis_sync.py add-course --semester "<Dönem>" --set-active --code "<KOD>" --name "<AD>" --professor "<HOCA>" --url "<URL>" --password "<SIFRE>" --keywords "<KOD>,<AD>"
+```
+*(İsteğe bağlı olarak kullanıcı terminalde `python scripts/setup.py` çalıştırarak da kurulum yapabilir.)*
+
+## 1. Standart Kontrol Akışı
+
+1. **Taramayı çalıştır** (`avesis.yildiz.edu.tr` internet erişimi gerekir):
+   ```bash
+   python scripts/avesis_sync.py sync
+   ```
+   - Yalnız `aktif: true` dersleri ve `start_date` sonrasındaki **güncel dönem** dosyalarını indirir.
+   - Bir derste bu döneme ait dosya yoksa indirme yapmaz, `notice` ile bildirir.
+   - `staged_files` boşsa doğrudan kısa rapor verip bitir.
+
+2. **Dosyaları hedefe işle:**
+   - **`local_folder` modundaysa** tek komut yeterlidir (tembel klasör ayrımı + tekrar koruma + temizlik dahil):
+     ```bash
+     python scripts/avesis_sync.py apply-local
+     ```
+   - **`gdrive` modundaysa:**
+     - **Tembel (lazy) klasör ayrımı:** Proje gelene kadar (`split_mode: false`) alt klasör açma; ders notlarını doğrudan `KOD - Ders Adı` klasörüne yükle. İlk proje geldiğinde (`needs_split: true`) `Ders Notları` ve `Projeler` alt klasörlerini aç, mevcut notları `Ders Notları`'na taşı (`gdrive mutate mv`), ID'leri `set-folders` ile kaydet ve projeyi `Projeler`'e yükle.
+     - **Tekrar koruma:** Yüklemeden önce `gdrive readonly ls <folder_id> --max 200` ile kontrol et; aynı ad varsa atla.
+     - Antigravity'de toplu yükleme için komut satırını `gdrive --version; ...` ile başlat.
+     - Bitince kayıt ve temizlik:
+       ```bash
+       python scripts/avesis_sync.py mark-staged
+       python scripts/avesis_sync.py clean
+       ```
+
+3. **Proje / Ödev Takvim Kaydı:**
+   - `category == "proje"` ve `deadline` doluysa ve takvim aracı (`gcalendar` vb.) varsa çakışma kontrolü yapıp teslim tarihini takvime ekle; yoksa durum raporunda teslim tarihini belirgin şekilde yaz.
+
+4. **Kısa Durum Raporu:**
+   - Ders bazında yeni yüklenen dosyaları, yeni proje/ödev ve teslim tarihlerini, eski dönem nedeniyle atlanan ders bildirimlerini özetle.
+
+## 2. Dönem ve Ders Yönetimi
+
+- **Yeni ders / yeni dönem ekle:** `add-course --semester "6. Dönem" --start-date "2027-02-01" --set-active ...`
+- **Eski dönemi arşive al:** `archive-course --semester "5. Dönem" --all`
+- **Ders listesini gör:** `list`
